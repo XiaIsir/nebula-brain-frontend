@@ -26,6 +26,29 @@ const vectorSize = ref(0)
 const burstRings = ref([])
 const mapRefresh = ref(0)
 
+// ========== 系统在线计时器 ==========
+const systemUptime = ref('00:00:00')
+let uptimeTimer = null
+const startUptime = () => {
+  const start = Date.now()
+  uptimeTimer = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - start) / 1000)
+    const h = String(Math.floor(elapsed / 3600)).padStart(2, '0')
+    const m = String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0')
+    const s = String(elapsed % 60).padStart(2, '0')
+    systemUptime.value = `${h}:${m}:${s}`
+  }, 1000)
+}
+
+// 学习时长格式化
+const formatMinutes = (min) => {
+  if (!min || min <= 0) return '—'
+  if (min < 60) return `${min}m`
+  const h = Math.floor(min / 60)
+  const rem = min % 60
+  return rem > 0 ? `${h}h${rem}m` : `${h}h`
+}
+
 // ========== 批量拖拽上传 ==========
 const uploadProgress = ref(0)
 const uploadingBatch = ref(false)
@@ -48,10 +71,12 @@ onMounted(async () => {
   await nextTick()
   initChart()
   connectWebSocket()
+  startUptime()
 })
 onBeforeUnmount(() => {
   chart?.dispose()
   ws?.close()
+  clearInterval(uptimeTimer)
 })
 
 const loadNews = async () => {
@@ -348,8 +373,10 @@ const openUrl = (url) => { window.open(url, '_blank') }
     <!-- ========== 左侧全息导航 ========== -->
     <aside style="width:210px; flex-shrink:0; display:flex; flex-direction:column;
                   background:rgba(1,10,26,0.5); backdrop-filter:blur(14px);
-                  border-right:1px solid rgba(0,242,255,0.08); padding:16px 0; z-index:1;">
-      <div style="padding:0 14px 24px;">
+                  border-right:1px solid rgba(0,242,255,0.08); padding:16px 0; z-index:1;
+                  transform:translate3d(0,0,0); will-change:transform; contain:layout style paint;">
+      <!-- 品牌 -->
+      <div style="padding:0 14px 20px;">
         <div class="text-cyan" style="font-size:22px; font-weight:bold; letter-spacing:3px; font-family:'Fira Code', monospace;">
           ⬡ NEBULA
         </div>
@@ -357,18 +384,58 @@ const openUrl = (url) => { window.open(url, '_blank') }
           QUANTUM ENGINE v2
         </div>
       </div>
-      <nav style="flex:1;">
-        <div v-for="m in menuItems" :key="m.path"
+
+      <!-- 导航 —— 分组菜单 -->
+      <nav style="flex:1; overflow-y:auto; padding:0 4px;">
+        <!-- 脑域 -->
+        <div style="font-size:9px; color:var(--text-dim); padding:8px 12px 4px; letter-spacing:2px; font-family:monospace;">
+          ⬡ 脑域
+        </div>
+        <div class="holo-item active" @click="router.push('/brain')" style="margin-bottom:2px;">
+          ⬡ 数字大脑
+        </div>
+        <div :class="['holo-item', isActive('/brain/hotspot') ? 'active' : '']"
+             @click="router.push('/brain/hotspot')" style="margin-bottom:2px;">
+          📡 热点全息
+        </div>
+        <div :class="['holo-item', isActive('/brain/quiz') ? 'active' : '']"
+             @click="router.push('/brain/quiz')" style="margin-bottom:2px;">
+          🎯 每日测验
+        </div>
+
+        <!-- 中枢 -->
+        <div style="font-size:9px; color:var(--text-dim); padding:12px 12px 4px; letter-spacing:2px; font-family:monospace;">
+          ⬡ 中枢
+        </div>
+        <div v-for="m in menuItems.slice(1)" :key="m.path"
              :class="['holo-item', isActive(m.path) ? 'active' : '']"
-             @click="router.push(m.path)">
+             @click="router.push(m.path)" style="margin-bottom:2px;">
           {{ m.label }}
         </div>
       </nav>
-      <div class="neon-panel" style="margin:12px; padding:14px; text-align:center;">
-        <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--green);
-                     box-shadow:0 0 8px var(--green); animation:reactor-pulse 2s infinite; margin-right:6px;"></span>
-        <span style="font-size:11px; color:var(--text-secondary);">系统在线</span>
-        <div style="font-size:10px; color:var(--text-dim); margin-top:4px;">连 {{ stats.streakDays }} 天</div>
+
+      <!-- 系统状态卡 -->
+      <div style="margin:8px 12px; display:flex; flex-direction:column; gap:6px;">
+        <!-- 在线时长 -->
+        <div class="neon-panel sys-card" style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between;">
+          <span style="font-size:10px; color:var(--text-dim);">⏱ 运行</span>
+          <span class="text-cyan" style="font-size:13px; font-weight:bold; font-family:monospace;">{{ systemUptime }}</span>
+        </div>
+        <!-- 连续 + 今日 -->
+        <div style="display:flex; gap:6px;">
+          <div class="neon-panel sys-card" style="flex:1; padding:8px; text-align:center;">
+            <div class="text-green" style="font-size:16px; font-weight:bold;">{{ stats.streakDays }}</div>
+            <div style="font-size:9px; color:var(--text-dim);">连续天</div>
+          </div>
+          <div class="neon-panel sys-card" style="flex:1; padding:8px; text-align:center;">
+            <div class="text-cyan" style="font-size:16px; font-weight:bold;">{{ formatMinutes(stats.todayMinutes) }}</div>
+            <div style="font-size:9px; color:var(--text-dim);">今日学</div>
+          </div>
+          <div class="neon-panel sys-card" style="flex:1; padding:8px; text-align:center;">
+            <div class="text-purple" style="font-size:16px; font-weight:bold;">{{ stats.totalKnowledge }}</div>
+            <div style="font-size:9px; color:var(--text-dim);">知识点</div>
+          </div>
+        </div>
       </div>
     </aside>
 
@@ -376,15 +443,15 @@ const openUrl = (url) => { window.open(url, '_blank') }
     <main style="flex:1; display:flex; flex-direction:column; min-width:0; position:relative; overflow:hidden;">
       <!-- 全息神经元地图（背景层） -->
       <KnowledgeMap :refresh="mapRefresh" />
-      <div class="neon-panel" style="margin:12px; padding:12px 20px; display:flex; align-items:center; justify-content:space-between; position:relative; z-index:1;">
-        <div>
+      <div class="neon-panel" style="margin:12px; padding:10px 20px; display:flex; align-items:center; justify-content:space-between; position:relative; z-index:1;">
+        <div style="display:flex; align-items:baseline; gap:12px;">
           <span class="text-cyan" style="font-size:15px; font-weight:bold;">⬡ RAG 对话</span>
-          <span style="font-size:11px; color:var(--text-dim); margin-left:12px;">今日 {{ stats.todayMinutes }}m</span>
+          <span style="font-size:10px; color:var(--text-dim);">今日 {{ formatMinutes(stats.todayMinutes) }}</span>
         </div>
-        <div style="display:flex; gap:20px; font-size:11px; color:var(--text-secondary);">
-          <span>知识 {{ stats.totalKnowledge }}</span>
-          <span class="text-green">掌握 <CountTo :to="stats.masteredCount" :duration="800" /></span>
-          <span class="text-purple">任务 {{ stats.activeTasks }}</span>
+        <div style="display:flex; gap:16px; font-size:10px; color:var(--text-secondary);">
+          <span>▸ 知识 <b class="text-purple">{{ stats.totalKnowledge }}</b></span>
+          <span>▸ 掌握 <b class="text-green"><CountTo :to="stats.masteredCount" :duration="800" /></b></span>
+          <span>▸ 任务 <b class="text-cyan">{{ stats.activeTasks }}</b></span>
         </div>
       </div>
 
@@ -403,7 +470,7 @@ const openUrl = (url) => { window.open(url, '_blank') }
       <!-- 输入框 -->
       <div class="neon-panel" style="margin:0 12px 12px; padding:8px 14px; display:flex; gap:10px; position:relative; z-index:1;">
         <el-input v-model="chatInput" placeholder="输入问题，回车发送 · RAG 流式对话"
-                  @keyup.enter="sendMessage" style="flex:1;" class="neon-input" />
+                  @keyup.enter="sendMessage" style="flex:1;" class="neon-input chat-input" />
         <el-button type="primary" @click="sendMessage" :loading="chatLoading">⬡ 发送</el-button>
       </div>
     </main>
@@ -412,54 +479,64 @@ const openUrl = (url) => { window.open(url, '_blank') }
     <aside style="width:370px; flex-shrink:0; padding:12px 12px 12px 0; display:flex; flex-direction:column; gap:10px; overflow-y:auto; z-index:0;">
 
       <!-- 反应堆图表 -->
-      <div class="neon-panel" style="padding:16px; overflow:hidden;">
+      <div class="neon-panel reactor-panel" style="padding:16px; overflow:hidden;">
         <div class="text-cyan" style="font-size:13px; font-weight:bold; margin-bottom:4px;">⬡ 知识反应堆</div>
         <div ref="chartRef" style="width:100%; height:210px;"></div>
       </div>
 
-      <!-- 数据卡片（无背景，仅边框） -->
+      <!-- 数据卡片 -->
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <div v-for="card in [
-          {v: stats.activeTasks, l: '进行中任务', c: 'text-cyan'},
-          {v: stats.todayMinutes+'m', l: '今日学习', c: 'text-green'},
-          {v: stats.totalKnowledge, l: '知识点', c: 'text-purple'},
-          {v: stats.streakDays+'天', l: '连续打卡', c: 'text-cyan'}
-        ]" :key="card.l"
-             class="neon-panel" style="padding:14px; text-align:center;">
-          <div :class="['reactor-num', card.c]" style="font-size:22px; font-weight:bold;">{{ card.v }}</div>
-          <div style="font-size:10px; color:var(--text-dim); margin-top:4px;">{{ card.l }}</div>
+        <div class="neon-panel stat-card" style="padding:14px; text-align:center;">
+          <div style="font-size:10px; color:var(--text-dim); margin-bottom:4px;">📋 进行中任务</div>
+          <div class="reactor-num text-cyan" style="font-size:24px; font-weight:bold;">{{ stats.activeTasks || '—' }}</div>
+        </div>
+        <div class="neon-panel stat-card" style="padding:14px; text-align:center;">
+          <div style="font-size:10px; color:var(--text-dim); margin-bottom:4px;">⏳ 今日学习</div>
+          <div class="reactor-num text-green" style="font-size:24px; font-weight:bold;">{{ formatMinutes(stats.todayMinutes) }}</div>
+        </div>
+        <div class="neon-panel stat-card" style="padding:14px; text-align:center;">
+          <div style="font-size:10px; color:var(--text-dim); margin-bottom:4px;">🧬 知识点</div>
+          <div class="reactor-num text-purple" style="font-size:24px; font-weight:bold;">{{ stats.totalKnowledge || '—' }}</div>
+        </div>
+        <div class="neon-panel stat-card" style="padding:14px; text-align:center;">
+          <div style="font-size:10px; color:var(--text-dim); margin-bottom:4px;">🔥 连续打卡</div>
+          <div class="reactor-num text-cyan" style="font-size:24px; font-weight:bold;">{{ stats.streakDays || 0 }}<span style="font-size:12px;">天</span></div>
         </div>
       </div>
 
       <!-- 知识上传 -->
-      <div class="neon-panel" style="padding:14px 16px;">
-        <div style="display:flex; align-items:center; justify-content:space-between;">
+      <div class="neon-panel rag-zone" style="padding:14px 16px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
           <span class="text-cyan" style="font-size:12px; font-weight:bold;">📂 RAG 知识库</span>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <!-- 能量槽进度条 -->
-            <EnergyBar v-if="uploadProgress > 0" :percent="uploadProgress"
-                       :active="uploadProgress < 100" :label="uploadProgress < 100 ? '吞噬中' : '完成'" />
-            <label :style="{cursor: uploading ? 'not-allowed' : 'pointer',
-                           padding:'4px 10px', borderRadius:'6px', fontSize:'11px',
-                           background:'rgba(0,242,255,0.08)', border:'1px solid rgba(0,242,255,0.2)',
-                           color:'var(--cyan)', opacity: uploading ? 0.5 : 1}">
-              {{ uploading ? '⏳' : '文件' }}
-              <input ref="uploadRef" type="file" accept=".md,.txt" hidden
-                     @change="handleUpload" :disabled="uploading" />
-            </label>
-            <label :style="{cursor: uploading ? 'not-allowed' : 'pointer',
-                           padding:'4px 10px', borderRadius:'6px', fontSize:'11px',
-                           background:'rgba(160,0,255,0.08)', border:'1px solid rgba(160,0,255,0.2)',
-                           color:'var(--purple)', opacity: uploading ? 0.5 : 1}"
-                  title="选择整个文件夹一键吞噬">
-              {{ uploading ? '⏳' : '📁 文件夹' }}
-              <input ref="folderRef" type="file" webkitdirectory hidden
-                     @change="handleUploadFolder" :disabled="uploading" />
-            </label>
-          </div>
+          <span style="font-size:10px; color:var(--text-dim);">
+            已入库 <b class="text-cyan">{{ vectorSize }}</b> 块
+          </span>
         </div>
-        <div style="font-size:10px; color:var(--text-dim); margin-top:6px;">
-          向量库 {{ vectorSize }} 块 · 拖拽 .md/.txt 文件夹到页面
+        <!-- 能量槽 -->
+        <EnergyBar v-if="uploadProgress > 0" :percent="uploadProgress"
+                   :active="uploadProgress < 100" :label="uploadProgress < 100 ? '吞噬中' : '完成'" />
+        <!-- 上传按钮行 -->
+        <div style="display:flex; gap:8px;">
+          <label class="upload-btn upload-label" :style="{flex:1, cursor: uploading ? 'not-allowed' : 'pointer', textAlign:'center',
+                         padding:'8px 0', borderRadius:'8px', fontSize:'11px', fontFamily:'monospace',
+                         background:'rgba(0,242,255,0.06)', border:'1px solid rgba(0,242,255,0.18)',
+                         color:'var(--cyan)', opacity: uploading ? 0.5 : 1}">
+            ⬡ 上传文件
+            <input ref="uploadRef" type="file" accept=".md,.txt" hidden
+                   @change="handleUpload" :disabled="uploading" />
+          </label>
+          <label class="upload-btn upload-label" :style="{flex:1, cursor: uploading ? 'not-allowed' : 'pointer', textAlign:'center',
+                         padding:'8px 0', borderRadius:'8px', fontSize:'11px', fontFamily:'monospace',
+                         background:'rgba(160,0,255,0.06)', border:'1px solid rgba(160,0,255,0.18)',
+                         color:'var(--purple)', opacity: uploading ? 0.5 : 1}"
+                 title="选择整个文件夹一键吞噬">
+            📁 吞噬目录
+            <input ref="folderRef" type="file" webkitdirectory hidden
+                   @change="handleUploadFolder" :disabled="uploading" />
+          </label>
+        </div>
+        <div style="font-size:9px; color:var(--text-dim); margin-top:6px; text-align:center;">
+          支持 .md / .txt · 拖拽文件夹到页面即可批量入库
         </div>
       </div>
 
@@ -522,7 +599,7 @@ const openUrl = (url) => { window.open(url, '_blank') }
           <span>📡 热点流 <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); animation:reactor-pulse 2s infinite; margin-left:4px;"></span></span>
           <button @click="router.push('/brain/hotspot')" class="fullscreen-btn" title="全屏浏览热点">⬡ 全屏</button>
         </div>
-        <div v-for="(item, i) in newsList" :key="i"
+        <div v-for="(item, i) in newsList" :key="i" class="hotspot-item"
              style="padding:8px 0; border-bottom:1px solid rgba(0,242,255,0.04); display:flex; align-items:flex-start; gap:8px;">
           <div style="flex:1; cursor:pointer;" @click="openUrl(item.url)">
             <div style="font-size:12px; color:var(--text-primary); line-height:1.4;">{{ item.title }}</div>
@@ -710,12 +787,132 @@ const openUrl = (url) => { window.open(url, '_blank') }
   background: rgba(160,0,255,0.06); color: var(--text-secondary); border-radius: 0 6px 6px 0;
 }
 
-/* 全息悬浮按钮效果（替代 inline onmouseover/out） */
+/* 全息悬浮按钮效果 */
 .quiz-btn-hover:hover {
   box-shadow: 0 0 20px rgba(0,242,255,0.25) !important;
 }
 .convert-btn-hover:hover {
   background: rgba(0,242,255,0.15) !important;
   box-shadow: 0 0 10px rgba(0,242,255,0.3) !important;
+}
+
+/* ============================================================
+   交互增强
+   ============================================================ */
+
+/* ── 统计卡片悬浮光晕 ── */
+.stat-card {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.stat-card:hover {
+  border-color: rgba(0,242,255,0.25) !important;
+  box-shadow: 0 0 20px rgba(0,242,255,0.12), inset 0 0 30px rgba(0,242,255,0.03) !important;
+  transform: translateY(-1px);
+}
+
+/* ── 上传按钮悬浮 ── */
+.upload-btn {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.upload-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(0,242,255,0.12);
+}
+.upload-btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+/* ── 热点列表项入场交错动画 ── */
+.hotspot-item {
+  animation: hotspot-in 0.4s ease-out both;
+}
+.hotspot-item:nth-child(1) { animation-delay: 0.05s; }
+.hotspot-item:nth-child(2) { animation-delay: 0.10s; }
+.hotspot-item:nth-child(3) { animation-delay: 0.15s; }
+.hotspot-item:nth-child(4) { animation-delay: 0.20s; }
+.hotspot-item:nth-child(5) { animation-delay: 0.25s; }
+.hotspot-item:nth-child(n+6) { animation-delay: 0.30s; }
+@keyframes hotspot-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ── 菜单项点击涟漪 ── */
+.holo-item {
+  position: relative;
+  overflow: hidden;
+}
+.holo-item::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--ripple-x, 50%) var(--ripple-y, 50%),
+    rgba(0,242,255,0.25) 0%, transparent 60%);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.holo-item:active::after {
+  opacity: 1;
+  transition: opacity 0s;
+}
+
+/* ── 数字脉冲：数据更新时闪烁 ── */
+@keyframes num-pulse {
+  0%,100% { transform: scale(1); }
+  50%     { transform: scale(1.08); color: #00f2ff; }
+}
+.num-updated {
+  animation: num-pulse 0.5s ease-out;
+}
+
+/* ── 知识上传区域悬浮 ── */
+.rag-zone {
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.rag-zone:hover {
+  border-color: rgba(0,242,255,0.18) !important;
+  box-shadow: 0 0 24px rgba(0,242,255,0.06);
+}
+
+/* ── 系统状态卡悬浮 ── */
+.sys-card {
+  transition: all 0.25s ease;
+}
+.sys-card:hover {
+  border-color: rgba(0,242,255,0.2) !important;
+  box-shadow: 0 0 12px rgba(0,242,255,0.08);
+}
+
+/* ── 反应堆图表面板悬浮 ── */
+.reactor-panel {
+  transition: all 0.35s ease;
+}
+.reactor-panel:hover {
+  border-color: rgba(0,242,255,0.2) !important;
+  box-shadow: 0 0 32px rgba(0,242,255,0.08), inset 0 0 20px rgba(0,242,255,0.02);
+}
+
+/* ── 输入栏聚焦光晕 ── */
+.chat-input :deep(.el-input__wrapper) {
+  transition: all 0.3s ease;
+}
+.chat-input :deep(.el-input__wrapper:focus-within),
+.chat-input :deep(.el-input__wrapper:hover) {
+  border-color: rgba(0,242,255,0.3) !important;
+  box-shadow: 0 0 16px rgba(0,242,255,0.08) !important;
+}
+
+/* ── 上传标签悬浮 ── */
+.upload-label {
+  transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+}
+.upload-label:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.3);
+}
+
+/* ── 聊天滚动平滑 ── */
+.chat-scroll {
+  scroll-behavior: smooth;
 }
 </style>
