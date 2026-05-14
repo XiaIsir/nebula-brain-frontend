@@ -11,7 +11,8 @@ const request = axios.create({
 //axios的请求 request 拦截器 - 获取localStorage中的token, 在请求头中增加token请求头
 request.interceptors.request.use(
   (config) => { //成功回调
-    const loginUser = JSON.parse(localStorage.getItem('loginUser'));
+    let loginUser = {};
+    try { loginUser = JSON.parse(localStorage.getItem('loginUser') || '{}') } catch {}
     if(loginUser && loginUser.token){
       config.headers.token = loginUser.token;
     }
