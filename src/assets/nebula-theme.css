@@ -1,0 +1,245 @@
+/* ============================================
+   Nebula AI-Brain v2 — 量子虚空·霓虹引擎
+   ============================================ */
+
+:root {
+  /* 背景 */
+  --void-deep:    #00040f;
+  --void-base:    #010a1a;
+  --void-surface: rgba(1, 10, 26, 0.65);
+
+  /* 赛博蓝 */
+  --cyan:         #00f2ff;
+  --cyan-glow:    0 0 18px rgba(0, 242, 255, 0.45), 0 0 40px rgba(0, 242, 255, 0.12);
+  --cyan-dim:     rgba(0, 242, 255, 0.08);
+
+  /* 脉冲紫 */
+  --purple:       #a000ff;
+  --purple-glow:  0 0 18px rgba(160, 0, 255, 0.45);
+
+  /* 数据绿 */
+  --green:        #00ff88;
+  --green-glow:   0 0 12px rgba(0, 255, 136, 0.35);
+
+  /* 文字 */
+  --text-primary:   #e0e8f0;
+  --text-secondary: #7b8ca8;
+  --text-dim:       #3a4560;
+
+  /* 玻璃 */
+  --glass-bg:     rgba(1, 10, 26, 0.55);
+  --glass-border: rgba(0, 242, 255, 0.1);
+  --glass-blur:   14px;
+  --glass-radius: 12px;
+
+  /* 字体 */
+  --font-mono: 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+}
+
+/* ============================================
+   全局重置
+   ============================================ */
+body.nebula-body {
+  margin: 0;
+  padding: 0;
+  background: var(--void-deep);
+  color: var(--text-primary);
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+/* ============================================
+   量子虚空 — 粒子噪点背景
+   ============================================ */
+.quantum-bg {
+  position: relative;
+  background: var(--void-deep);
+}
+.quantum-bg::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    radial-gradient(ellipse at 30% 20%, rgba(0,242,255,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse at 70% 80%, rgba(160,0,255,0.03) 0%, transparent 60%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 200px 200px;
+}
+
+/* ============================================
+   无界面板 — 呼吸霓虹边框
+   ============================================ */
+.neon-panel {
+  position: relative;
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.neon-panel::after {
+  content: '';
+  position: absolute; inset: -1px;
+  border-radius: var(--glass-radius);
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(0,242,255,0.12), transparent 40%, rgba(160,0,255,0.12) 80%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: neon-breathe 3s ease-in-out infinite;
+}
+@keyframes neon-breathe {
+  0%, 100% { opacity: 0.5; }
+  50%      { opacity: 1; }
+}
+
+/* ============================================
+   全息菜单项
+   ============================================ */
+.holo-item {
+  position: relative;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--text-secondary);
+  padding: 10px 14px;
+  margin: 2px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s;
+  overflow: hidden;
+}
+.holo-item::before {
+  content: '';
+  position: absolute; left: -100%; top: 0; width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(0,242,255,0.08), transparent);
+  transition: left 0.35s ease;
+}
+.holo-item:hover::before { left: 100%; }
+.holo-item:hover {
+  color: var(--cyan);
+  background: var(--cyan-dim);
+  text-shadow: 0 0 10px rgba(0,242,255,0.5);
+}
+.holo-item.active {
+  color: var(--cyan);
+  background: rgba(0,242,255,0.12);
+  box-shadow: 0 0 16px rgba(0,242,255,0.15);
+}
+
+/* ============================================
+   霓虹输入框
+   ============================================ */
+.neon-input {
+  background: var(--glass-bg) !important;
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(0,242,255,0.2) !important;
+  border-radius: 10px !important;
+  transition: all 0.3s !important;
+}
+.neon-input:focus-within {
+  border-color: var(--cyan) !important;
+  box-shadow: 0 0 20px rgba(0,242,255,0.2), inset 0 0 10px rgba(0,242,255,0.04) !important;
+  animation: input-pulse 1.5s ease-in-out infinite;
+}
+@keyframes input-pulse {
+  0%, 100% { box-shadow: 0 0 20px rgba(0,242,255,0.2), inset 0 0 10px rgba(0,242,255,0.04); }
+  50%      { box-shadow: 0 0 30px rgba(0,242,255,0.35), inset 0 0 14px rgba(0,242,255,0.08); }
+}
+
+/* ============================================
+   数据扫描线
+   ============================================ */
+.scanline-container {
+  position: relative;
+  overflow: hidden;
+}
+.scanline-container::after {
+  content: '';
+  position: absolute; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg,
+    transparent 0%, rgba(0,242,255,0.15) 20%,
+    rgba(0,242,255,0.4) 50%, rgba(0,242,255,0.15) 80%, transparent 100%);
+  animation: scan-down 5s linear infinite;
+  pointer-events: none; z-index: 10;
+}
+@keyframes scan-down {
+  0%   { top: -2px; }
+  100% { top: 100%; }
+}
+
+/* ============================================
+   霓虹文字
+   ============================================ */
+.text-cyan  { color: var(--cyan); text-shadow: 0 0 10px rgba(0,242,255,0.35); }
+.text-purple { color: var(--purple); text-shadow: 0 0 8px rgba(160,0,255,0.3); }
+.text-green { color: var(--green); text-shadow: 0 0 8px rgba(0,255,136,0.3); }
+
+/* ============================================
+   反应堆数字脉冲
+   ============================================ */
+@keyframes reactor-pulse {
+  0%, 100% { text-shadow: 0 0 12px var(--cyan), 0 0 24px rgba(0,242,255,0.4); }
+  50%      { text-shadow: 0 0 20px var(--cyan), 0 0 40px rgba(0,242,255,0.7); }
+}
+.reactor-num {
+  animation: reactor-pulse 2s ease-in-out infinite;
+}
+
+/* ============================================
+   粒子爆炸特效
+   ============================================ */
+@keyframes particle-burst {
+  0%   { transform: scale(0); opacity: 1; }
+  50%  { opacity: 1; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+.particle-ring {
+  position: fixed;
+  top: 50%; left: 50%;
+  width: 60px; height: 60px;
+  margin-left: -30px; margin-top: -30px;
+  border-radius: 50%;
+  border: 2px solid rgba(0,242,255,0.6);
+  animation: particle-burst 1s ease-out forwards;
+  pointer-events: none; z-index: 10000;
+}
+
+/* ============================================
+   滚动条
+   ============================================ */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0,242,255,0.15); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0,242,255,0.3); }
+
+/* ============================================
+   Element Plus 覆盖
+   ============================================ */
+.nebula-scope .el-menu {
+  background: transparent !important;
+  border-right: none !important;
+}
+.nebula-scope .el-menu-item,
+.nebula-scope .el-sub-menu__title {
+  background: transparent !important;
+  color: var(--text-secondary) !important;
+}
+.nebula-scope .el-menu-item:hover,
+.nebula-scope .el-sub-menu__title:hover {
+  background: rgba(0, 242, 255, 0.08) !important;
+  color: var(--cyan) !important;
+}
+.nebula-scope .el-menu-item.is-active {
+  background: rgba(0, 242, 255, 0.12) !important;
+  color: var(--cyan) !important;
+}
+.nebula-scope .el-button--primary {
+  background: linear-gradient(135deg, rgba(0,242,255,0.3), rgba(160,0,255,0.3)) !important;
+  border: 1px solid rgba(0,242,255,0.3) !important;
+  backdrop-filter: blur(6px);
+}
+.nebula-scope .el-button--primary:hover {
+  box-shadow: 0 0 24px rgba(0,242,255,0.4) !important;
+}
